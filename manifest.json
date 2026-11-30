@@ -1,0 +1,8 @@
+{
+  "name": "Kings Gap Trail Map",
+  "short_name": "Trail Map",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#e9efe6",
+  "theme_color": "#2f6b3a"
+}
