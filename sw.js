@@ -1,5 +1,5 @@
 // Change the version number whenever you update the map image or files.
-const CACHE='park-map-v1';
+const CACHE='park-map-v2';
 const FILES=['./','./index.html','./manifest.json','./park-map.png',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'];
