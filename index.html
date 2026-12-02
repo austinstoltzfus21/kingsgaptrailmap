@@ -16,12 +16,27 @@
   #locate{position:absolute;z-index:1000;right:12px;bottom:calc(24px + env(safe-area-inset-bottom,0));
           width:52px;height:52px;border-radius:50%;border:0;background:#fff;font-size:24px;
           box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  #measure{position:absolute;z-index:1000;left:12px;bottom:calc(24px + env(safe-area-inset-bottom,0));
+           font:14px system-ui,sans-serif;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  #measure button{border:0;border-radius:22px;background:#fff;padding:10px 14px;font:600 14px system-ui,sans-serif;
+           box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  #mtoggle.on{background:#2f6b3a;color:#fff}
+  #mpanel{display:none;background:rgba(255,255,255,.96);border-radius:12px;padding:10px 12px;
+           box-shadow:0 2px 8px rgba(0,0,0,.35);color:#1b1b1b}
+  #mpanel .big{font-size:20px;font-weight:700}
+  #mpanel .row{display:flex;gap:6px;margin-top:8px}
 </style>
 </head>
 <body>
 <div id="bar"><span id="title"></span><br><span id="status">Finding your location…</span></div>
 <div id="map"></div>
 <button id="locate" aria-label="Center on my location">◎</button>
+<div id="measure">
+  <div id="mpanel"><div class="big" id="mdist">0 mi</div><div id="mkm">0 km</div>
+    <div style="font-size:12px;margin-top:4px">Tap along the trail to add points.</div>
+    <div class="row"><button id="mundo">Undo</button><button id="mclear">Clear</button></div></div>
+  <button id="mtoggle">📏 Measure</button>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
 // ===== EDIT THESE =====
@@ -83,6 +98,29 @@ if('geolocation' in navigator){
   navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
 } else { status.textContent="Location not supported on this device."; }
 document.getElementById('locate').onclick=()=>{ if(last) map.setView(last,Math.max(map.getZoom(),17)); };
+
+// ---- Measure tool ----
+let measuring=false, mpts=[], mmarks=[];
+const mline=L.polyline([],{color:'#d9480f',weight:4}).addTo(map);
+function mUpdate(){
+  mline.setLatLngs(mpts);
+  let m=0; for(let i=1;i<mpts.length;i++) m+=map.distance(mpts[i-1],mpts[i]);
+  document.getElementById('mdist').textContent=(m/1609.344).toFixed(2)+' mi';
+  document.getElementById('mkm').textContent=(m/1000).toFixed(2)+' km';
+}
+map.on('click',e=>{
+  if(!measuring) return;
+  mpts.push(e.latlng);
+  mmarks.push(L.circleMarker(e.latlng,{radius:5,color:'#fff',weight:2,fillColor:'#d9480f',fillOpacity:1}).addTo(map));
+  mUpdate();
+});
+document.getElementById('mtoggle').onclick=function(){
+  measuring=!measuring; this.classList.toggle('on',measuring);
+  this.textContent=measuring?'✕ Done':'📏 Measure';
+  document.getElementById('mpanel').style.display=measuring?'block':'none';
+};
+document.getElementById('mundo').onclick=()=>{ if(mpts.length){mpts.pop(); map.removeLayer(mmarks.pop()); mUpdate();} };
+document.getElementById('mclear').onclick=()=>{ mpts=[]; mmarks.forEach(m=>map.removeLayer(m)); mmarks=[]; mUpdate(); };
 
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
 </script>
