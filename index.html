@@ -54,39 +54,14 @@ const map = L.map('map',{zoomSnap:0.25,maxZoom:22,zoomControl:false}).fitBounds(
 L.control.zoom({position:'topright'}).addTo(map);
 L.imageOverlay(CONFIG.image, bounds).addTo(map);
 
-let dot, ring, last=null, first=true, compassOn=false;
-const meIcon=L.divIcon({className:'',iconSize:[80,80],iconAnchor:[40,40],html:
- '<svg width="80" height="80" viewBox="-40 -40 80 80" style="overflow:visible">'+
- '<g id="cone" display="none"><path d="M0 0 L-20 -34.6 A40 40 0 0 1 20 -34.6 Z" fill="#2a7de1" fill-opacity=".35"/></g>'+
- '<circle r="8" fill="#2a7de1" stroke="#fff" stroke-width="3"/></svg>'});
-function setHeading(h){
-  const c=document.getElementById('cone'); if(!c||h==null||isNaN(h)) return;
-  c.setAttribute('transform','rotate('+h+')'); c.removeAttribute('display');
-}
-function onOrient(e){
-  let h=null;
-  if(e.webkitCompassHeading!=null) h=e.webkitCompassHeading;          // iPhone
-  else if(e.absolute && e.alpha!=null) h=360-e.alpha;                 // Android
-  if(h!=null){ compassOn=true; setHeading(h); }
-}
-function startCompass(){
-  const D=window.DeviceOrientationEvent; if(!D) return;
-  if(typeof D.requestPermission==='function'){
-    D.requestPermission().then(r=>{ if(r==='granted') window.addEventListener('deviceorientation',onOrient,true); }).catch(()=>{});
-  } else {
-    window.addEventListener('deviceorientationabsolute',onOrient,true);
-    window.addEventListener('deviceorientation',onOrient,true);
-  }
-}
-document.addEventListener('click',startCompass,{once:true});          // iPhone needs a tap to allow compass
+let dot, ring, last=null, first=true;
 const status = document.getElementById('status');
 function onPos(p){
   const ll=[p.coords.latitude,p.coords.longitude]; last=ll;
   if(!dot){
     ring=L.circle(ll,{radius:p.coords.accuracy,weight:1,color:'#2a7de1',fillOpacity:.12}).addTo(map);
-    dot=L.marker(ll,{icon:meIcon,interactive:false,keyboard:false}).addTo(map);
+    dot=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2a7de1',fillOpacity:1}).addTo(map);
   } else { dot.setLatLng(ll); ring.setLatLng(ll).setRadius(p.coords.accuracy); }
-  if(!compassOn && p.coords.heading!=null && p.coords.speed>0.7) setHeading(p.coords.heading);
   const inside = L.latLngBounds(bounds).contains(ll);
   status.textContent = inside ? "GPS accuracy ±"+Math.round(p.coords.accuracy)+" m"
                               : "You're outside the mapped area";
